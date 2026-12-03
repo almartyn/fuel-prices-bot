@@ -39,6 +39,7 @@ export class HttpError extends Error {
  * GET with timeout, browser-like headers and retries:
  * network errors, timeouts and 5xx back off 2 s, 4 s, 8 s… up to `retries` attempts;
  * 403/429 get a single retry after 10 s; other non-2xx statuses fail at once.
+ * HTTP 204 also fails at once: price sources must return a response body.
  *
  * @param {string} url
  * @param {RequestOptions} options
@@ -62,11 +63,11 @@ export async function request(url, { timeoutMs, retries, headers = {}, fetch: fe
         headers: { ...BROWSER_HEADERS, ...headers },
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (response.ok) return response;
+      if (response.ok && response.status !== 204) return response;
       await response.body?.cancel();
 
       status = response.status;
-      failure = `HTTP ${status}`;
+      failure = status === 204 ? 'HTTP 204 (No Content)' : `HTTP ${status}`;
       if (BLOCKED_STATUSES.has(status)) {
         retryDelayMs = blockedRetryUsed ? null : BLOCKED_RETRY_DELAY_MS;
         blockedRetryUsed = true;

@@ -72,6 +72,20 @@ describe('request', () => {
     assert.equal(calls.length, 1);
   });
 
+  test('reports HTTP 204 from a price source instead of a misleading JSON syntax error', async () => {
+    const { fetch, calls } = fakeFetch([new Response(null, { status: 204 })]);
+    const { sleep, delays } = fakeSleep();
+    await assert.rejects(getJson('https://api.example/prices', { ...settings, fetch, sleep }), (error) => {
+      assert.ok(error instanceof HttpError);
+      assert.equal(error.status, 204);
+      assert.equal(error.attempts, 1);
+      assert.match(error.message, /GET https:\/\/api\.example\/prices: HTTP 204 \(No Content\)/);
+      return true;
+    });
+    assert.equal(calls.length, 1);
+    assert.deepEqual(delays, []);
+  });
+
   for (const status of [403, 429]) {
     test(`retries ${status} once after 10 s, even when more attempts are allowed`, async () => {
       const { fetch, calls } = fakeFetch([reply(status), reply(status)]);
