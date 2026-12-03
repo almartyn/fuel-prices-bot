@@ -8,7 +8,7 @@ import { allSources, selectSources } from '../src/sources/index.js';
 import { parse as parseOkko } from '../src/sources/okko.js';
 import { parse as parseSocar } from '../src/sources/socar.js';
 import { parse as parseUpg } from '../src/sources/upg.js';
-import { parse as parseWog } from '../src/sources/wog.js';
+import wog, { parse as parseWog } from '../src/sources/wog.js';
 import { fakeSource } from './helpers/fakes.js';
 
 /** @param {string} file */
@@ -49,29 +49,89 @@ test('every registered source has a fuel map and a fixture in the manifest', asy
 });
 
 describe('wog', () => {
-  test('parses the saved API response', async () => {
-    const items = parseWog(JSON.parse(await readFixture('wog.json')));
+  /** @param {unknown} elements */
+  const withElements = (elements) => `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+    props: { pageProps: { initialReduxState: { pageReducer: { elements } } } },
+  })}</script>`;
+  /** @param {unknown} items */
+  const fuelBlock = (items) => ({ block: { i_am_page_element: 'block.fuels_fuels', items } });
+
+  test('parses prices embedded in the saved fuel page, converting kopecks to UAH', async () => {
+    const items = parseWog(await readFixture('wog.html'));
     assert.deepEqual(items, [
-      { rawName: 'ДП Євро5', price: 99.9 },
-      { rawName: 'ДП Mustang+', price: 99.9 },
-      { rawName: '95 Євро5-Е10', price: 92.9 },
-      { rawName: '95 Mustang Євро5-Е10', price: 95.9 },
-      { rawName: '100 Mustang Євро5-Е0', price: 99.9 },
-      { rawName: 'ГАЗ', price: 45.5 },
-      { rawName: 'AdBlue', price: 59.9 },
+      { rawName: 'ДП Євро5', price: 97.9 },
+      { rawName: 'ДП Mustang+', price: 103.9 },
+      { rawName: '95 Євро5-Е10', price: 83.9 },
+      { rawName: '95 Mustang Євро5-Е10', price: 86.9 },
+      { rawName: '100 Mustang Євро5-Е0', price: 93.9 },
+      { rawName: 'ГАЗ', price: 61.9 },
+      { rawName: 'AdBlue', price: 62.9 },
     ]);
   });
 
+  test('fetches only the official fuel page', async () => {
+    /** @type {string[]} */
+    const calls = [];
+    const items = await wog.fetchPrices({ http: {
+      timeoutMs: 1_000,
+      retries: 1,
+      fetch: async (input) => {
+        calls.push(String(input));
+        return new Response(await readFixture('wog.html'));
+      },
+    } });
+    assert.deepEqual(calls, ['https://wog.ua/ua/fuels/']);
+    assert.deepEqual(items, parseWog(await readFixture('wog.html')));
+  });
+
   test('every name in the fixture is known to FUEL_MAP', async () => {
-    for (const { rawName } of parseWog(JSON.parse(await readFixture('wog.json')))) {
+    for (const { rawName } of parseWog(await readFixture('wog.html'))) {
       assert.ok(Object.hasOwn(FUEL_MAP.wog, rawName), `FUEL_MAP.wog lacks "${rawName}"`);
     }
   });
 
-  test('throws when the response shape changes', () => {
-    assert.throws(() => parseWog({ data: {} }), /data\.fuel_filters is missing or empty/);
-    assert.throws(() => parseWog(null), /data\.fuel_filters is missing or empty/);
-    assert.throws(() => parseWog({ data: { fuel_filters: [{ name: '95', price: '92.90' }] } }), /integer price/);
+  test('finds the fuel block by its type regardless of page block order', () => {
+    const fuels = fuelBlock([{ type: '95', brand: 'Євро5-Е10', price: 8390 }]);
+    const unrelated = { block: { i_am_page_element: 'block.banners', items: [{ type: '95', price: 100 }] } };
+    for (const elements of [[fuels, unrelated], [null, unrelated, {}, fuels]]) {
+      assert.deepEqual(parseWog(withElements(elements)), [{ rawName: '95 Євро5-Е10', price: 83.9 }]);
+    }
+  });
+
+  test('accepts script attributes in a different order with single quotes', () => {
+    const html = withElements([fuelBlock([{ type: 'ГАЗ', price: 6190 }])])
+      .replace('id="__NEXT_DATA__" type="application/json"', "type='application/json' id='__NEXT_DATA__'");
+    assert.deepEqual(parseWog(html), [{ rawName: 'ГАЗ', price: 61.9 }]);
+  });
+
+  test('throws when the page is empty, the script is missing or its JSON is incomplete', () => {
+    for (const html of ['', '<html>Unavailable</html>', '<script data-id="__NEXT_DATA__">{}</script>']) {
+      assert.throws(() => parseWog(html), /__NEXT_DATA__.*not found/);
+    }
+    for (const json of ['', '{"props":']) {
+      assert.throws(() => parseWog(`<script id="__NEXT_DATA__">${json}</script>`), /__NEXT_DATA__ is not valid JSON/);
+    }
+  });
+
+  test('throws when page elements or the fuel block are missing or ambiguous', () => {
+    for (const json of ['null', '{}']) {
+      assert.throws(() => parseWog(`<script id="__NEXT_DATA__">${json}</script>`), /pageReducer\.elements is missing/);
+    }
+    assert.throws(() => parseWog(withElements({})), /pageReducer\.elements is missing/);
+    assert.throws(() => parseWog(withElements([])), /exactly one block\.fuels_fuels/);
+    assert.throws(() => parseWog(withElements([fuelBlock([]), fuelBlock([])])), /exactly one block\.fuels_fuels/);
+    for (const items of [undefined, [], {}]) {
+      assert.throws(() => parseWog(withElements([fuelBlock(items)])), /block\.fuels_fuels\.items is missing or empty/);
+    }
+  });
+
+  test('throws on malformed fuel names, brands or prices instead of returning partial data', () => {
+    const valid = { type: '95', brand: 'Євро5-Е10', price: 8390 };
+    for (const item of [null, {}, { ...valid, type: '' }, { ...valid, type: 95 },
+      { ...valid, brand: 95 }, { ...valid, brand: '' }, { ...valid, brand: null },
+      { ...valid, price: '83.90' }, { ...valid, price: 8390.5 }, { ...valid, price: 0 }, { ...valid, price: -1 }]) {
+      assert.throws(() => parseWog(withElements([fuelBlock([valid, item])])), /block\.fuels_fuels\.items\[1\]/);
+    }
   });
 });
 

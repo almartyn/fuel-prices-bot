@@ -9,12 +9,12 @@
 <code>Газ     45.50</code>
 
 <b>WOG</b>
-<code>А-95    92.90</code>
-<code>А-95+   95.90</code>
-<code>А-100   99.90</code>
-<code>ДП      99.90</code>
-<code>ДП+     99.90</code>
-<code>Газ     45.50</code>
+<code>А-95    83.90</code>
+<code>А-95+   86.90</code>
+<code>А-100   93.90</code>
+<code>ДП      97.90</code>
+<code>ДП+    103.90</code>
+<code>Газ     61.90</code>
 
 <b>UPG</b>
 <code>А-95    88.90</code>
@@ -32,11 +32,11 @@
 <code>Газ     45.50</code>
 
 <b>Середні ціни</b>
-<code>А-95    92.40</code>
-<code>А-95+   95.40</code>
-<code>А-100  100.93</code>
-<code>ДП      99.23</code>
-<code>ДП+    100.93</code>
-<code>Газ     45.10</code>
+<code>А-95    90.15</code>
+<code>А-95+   93.15</code>
+<code>А-100   99.43</code>
+<code>ДП      98.57</code>
+<code>ДП+    101.93</code>
+<code>Газ     49.20</code>
 
 Джерела: okko.ua, wog.ua, upg.ua, socar.ua

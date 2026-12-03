@@ -5,7 +5,7 @@
 | Мережа | Сайт | Спосіб отримання | Статус |
 |---|---|---|---|
 | OKKO | https://www.okko.ua | внутрішній JSON API | реалізовано (`src/sources/okko.js`) |
-| WOG | https://wog.ua | внутрішній JSON API | реалізовано (`src/sources/wog.js`) |
+| WOG | https://wog.ua | JSON у HTML-сторінці пального (`__NEXT_DATA__`) | реалізовано (`src/sources/wog.js`) |
 | UPG | https://upg.ua | JSON у `<script>` | реалізовано (`src/sources/upg.js`) |
 | SOCAR | https://socar.ua | внутрішній JSON API, ціна текстом | реалізовано (`src/sources/socar.js`) |
 
@@ -102,15 +102,16 @@ export const FUEL_MAP = {
   - Дати оновлення цін у відповіді немає. Це блок CMS, тому можливо, що його оновлюють вручну й не щодня. Варто стежити за цим після запуску.
 
 ### WOG
-- URL сторінки з цінами: https://wog.ua/ua/fuels/
-- Спосіб отримання: публічний JSON API `GET https://api.wog.ua/fuel_stations`. Фікстура: `test/fixtures/wog.json`.
-- Шлях у JSON: `data.fuel_filters[]`. У кожному елементі: `name` (`95`, `ДП`, `100`, `ГАЗ`, `AdBlue`), `brand` (`Євро5-Е10`, `Mustang Євро5-Е10`, …; для газу й AdBlue відсутній), `price` — **ціле число в копійках** (`9290` = 92.90 грн), `id`.
-- `rawName` = `name` і `brand` через пробіл, якщо `brand` є: `95 Євро5-Е10`, `ДП Mustang+`, `ГАЗ`.
+- Сторінка пального: https://wog.ua/ua/fuels/
+- Метод: один `GET` сторінки, JSON зі `<script id="__NEXT_DATA__">` у серверному HTML. JavaScript сторінки не виконується, Playwright і додаткові залежності не потрібні. Тестова відповідь: `test/fixtures/wog.html`.
+- Шлях у JSON: `props.pageProps.initialReduxState.pageReducer.elements[]` → блок із `block.i_am_page_element === "block.fuels_fuels"` → `block.items[]`. Блок шукається за типом, а не за порядковим номером секції.
+- Поля елемента: `type` (`95`, `ДП`, `100`, `ГАЗ`, `AdBlue`), необов'язковий `brand` (`Євро5-Е10`, `Mustang Євро5-Е10`, …; відсутній для газу та AdBlue), `price` — **ціле число копійок** (`8390` = 83.90 грн/л).
+- `rawName` = `type` і `brand`, з'єднані пробілом, коли `brand` присутній: `95 Євро5-Е10`, `ДП Mustang+`, `ГАЗ`. Нормалізація назв залишається в `src/core/normalize.js`.
+- Зміна від 03.12.2026: замість `https://api.wog.ua/fuel_stations` використовується сторінка пального. З 29.10.2026 WOG відсутній у знімках GitHub Actions; повідомлення `Unexpected end of JSON input` вказує на порожній або неповний JSON. Під час дослідження ціни в HTML збіглися з API. Причина різної доступності API локально та з GitHub не підтверджена.
 - Особливості:
-  - Відповідь містить також список з ~350 АЗС (`data.stations`), нам він не потрібен. Окремі станції (`/fuel_stations/<id>`) не запитуємо — одного запиту досить.
-  - Ті самі ціни є в `__NEXT_DATA__` сторінки `/ua/fuels/` (`props.pageProps.initialReduxState.pageReducer.elements[1].block.items`) — запасний варіант, якщо API закриють.
-  - За описом на сайті Mustang 100 має октанове число 98, але позиціонується як «100» — зводимо до `a100`.
-  - `wog.ua/robots.txt` перенаправляє на `api.wog.ua/robots.txt`.
+  - Відсутній чи некоректний `__NEXT_DATA__`, відсутній або неоднозначний блок пального, порожній список чи некоректний елемент спричиняють помилку джерела. Ціни не беруться з довільного тексту HTML.
+  - За описом сайту Mustang 100 має октанове число 98, але продається під назвою «100»; код — `a100`.
+  - `wog.ua/robots.txt` перенаправляє на `api.wog.ua/robots.txt`; перевірка 03.12.2026: заборонений лише `/upload/`, сторінка пального дозволена.
 
 ### UPG
 - URL сторінки з цінами: https://upg.ua/cini-na-palne/
