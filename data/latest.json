@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-11",
-  "collectedAt": "2026-12-10T22:50:58.458Z",
-  "postedDate": "2026-12-11",
+  "date": "2026-12-12",
+  "collectedAt": "2026-12-11T23:35:40.943Z",
+  "postedDate": "2026-12-12",
   "stations": [
     {
       "id": "okko",
       "name": "OKKO",
       "prices": {
-        "a100": 93.9,
-        "diesel_premium": 101.9,
-        "diesel": 96.9,
-        "a95_premium": 86.9,
-        "a95": 83.9,
+        "a100": 92.9,
+        "diesel_premium": 100.9,
+        "diesel": 95.9,
+        "a95_premium": 85.9,
+        "a95": 82.9,
         "lpg": 59.9
       }
     },
@@ -20,10 +20,10 @@
       "id": "upg",
       "name": "UPG",
       "prices": {
-        "diesel_premium": 94.9,
+        "diesel_premium": 93.9,
         "a95": 79.9,
         "lpg": 58.9,
-        "diesel": 92.9,
+        "diesel": 91.9,
         "a100": 89.9,
         "a95_premium": 81.9
       }
