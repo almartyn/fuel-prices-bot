@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-27",
-  "collectedAt": "2026-12-27T13:23:56.006Z",
-  "postedDate": "2026-12-27",
+  "date": "2026-12-28",
+  "collectedAt": "2026-12-28T16:45:27.793Z",
+  "postedDate": "2026-12-28",
   "stations": [
     {
       "id": "okko",
       "name": "OKKO",
       "prices": {
-        "a100": 84.9,
-        "diesel_premium": 92.9,
-        "diesel": 87.9,
-        "a95_premium": 77.9,
-        "a95": 74.9,
-        "lpg": 54.9
+        "a100": 87.9,
+        "diesel_premium": 95.9,
+        "diesel": 90.9,
+        "a95_premium": 80.9,
+        "a95": 77.9,
+        "lpg": 56.9
       }
     },
     {
@@ -21,7 +21,7 @@
       "name": "UPG",
       "prices": {
         "diesel_premium": 88.9,
-        "a95": 74.9,
+        "a95": 73.9,
         "lpg": 54.9,
         "diesel": 86.9,
         "a100": 84.9,
@@ -32,11 +32,11 @@
       "id": "socar",
       "name": "SOCAR",
       "prices": {
-        "a100": 91.9,
-        "diesel_premium": 99.9,
-        "a95_premium": 84.9,
-        "a95": 81.9,
-        "lpg": 59.9
+        "a100": 90.9,
+        "diesel_premium": 98.9,
+        "a95_premium": 83.9,
+        "a95": 80.9,
+        "lpg": 56.9
       }
     }
   ],
